@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workout Builder</title>
+<style>
+  :root {
+    --bg: #0a0b10; --card: #12141c; --line: #1e212c;
+    --a1: #7c5cff; --a2: #00d4ff; --accent2: #ff5c7a;
+    --text: #eceef4; --muted: #7d8494; --rest: #ffb347;
+    --grad: linear-gradient(135deg, var(--a1), var(--a2));
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    background-image: radial-gradient(ellipse 70% 40% at 50% -10%, rgba(124, 92, 255, 0.14), transparent);
+  }
+  header { padding: 20px 24px; }
+  h1 {
+    font-size: 1.05rem; margin: 0; letter-spacing: 2.5px; text-transform: uppercase; font-weight: 700;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+    display: inline-block;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 8px 20px 32px; }
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 99px; padding: 4px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px; background: transparent; border: none;
+    color: var(--muted); border-radius: 99px; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+    transition: color .15s, background .15s;
+  }
+  .tab-btn.active { color: var(--text); background: #1d2130; box-shadow: inset 0 0 0 1px #2b3042; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    border: 1px solid var(--line);
+  }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, input[type=text], input[type=number] {
+    background: #0d0f16; color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 10px; font-size: 0.95rem; outline: none;
+    transition: border-color .15s;
+  }
+  select:focus, input:focus { border-color: var(--a1); }
+  input[type=number] { width: 70px; }
+  button {
+    background: var(--grad); color: white; border: none; border-radius: 10px;
+    padding: 10px 16px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    transition: opacity .15s, transform .1s;
+  }
+  button:hover { opacity: 0.9; }
+  button.secondary {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    font-weight: 500;
+  }
+  button.secondary:hover { border-color: #363b4d; opacity: 1; }
+  button.danger { background: transparent; color: var(--accent2); border: 1px solid rgba(255, 92, 122, 0.35); }
+  button:active { transform: scale(0.96); }
+  .queue-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; background: var(--card); border-radius: 14px; margin-bottom: 8px;
+    border: 1px solid var(--line);
+  }
+  .queue-item .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+  .queue-item input[type=number] { width: 56px; padding: 4px 6px; font-size: 0.85rem; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .plan-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: var(--card); border-radius: 14px; margin-bottom: 8px;
+    border: 1px solid var(--line);
+  }
+  .plan-item h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+  /* Player */
+  #player { display: none; text-align: center; padding-top: 24px; }
+  #player.active { display: block; }
+  #player .phase-label {
+    font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 3px; font-weight: 600;
+  }
+  #player .exercise-name { font-size: 2.2rem; font-weight: 700; margin: 10px 0; letter-spacing: -0.5px; }
+  #player .exercise-name.rest { color: var(--rest); }
+  #player .timer-display {
+    font-size: 6rem; font-weight: 800; margin: 24px 0; font-variant-numeric: tabular-nums;
+    letter-spacing: -2px; line-height: 1;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #player .reps-display {
+    font-size: 4rem; font-weight: 800; margin: 24px 0; letter-spacing: -1px;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #player .up-next { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; }
+  #player .controls { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+  #player .controls button { flex: 1; max-width: 140px; padding: 14px; font-size: 1rem; }
+  .progress-bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 24px 0; }
+  .progress-bar .fill { height: 100%; background: var(--grad); transition: width 1s linear; }
+  .progress-bar .fill.rest { background: var(--rest); }
+  #app.hidden { display: none; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Workout Builder</h1>
+</header>
+
+<div id="app">
+<main>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="build">Build</button>
+    <button class="tab-btn" data-tab="plans">Saved Plans</button>
+    <button class="tab-btn" data-tab="history">History</button>
+  </div>
+
+  <div class="view active" id="view-build">
+    <div class="card">
+      <div class="row">
+        <select id="exerciseSelect"></select>
+        <select id="modeSelect">
+          <option value="time">Time (sec)</option>
+          <option value="reps">Reps</option>
+        </select>
+        <input type="number" id="amountInput" value="30" min="1">
+        <button id="addBtn">+ Add</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <input type="text" id="customName" placeholder="Custom exercise name">
+        <button class="secondary" id="addCustomBtn">Add to list</button>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <span class="muted">Default rest between exercises (sec)</span>
+      <input type="number" id="restInput" value="15" min="0">
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <span class="muted">Rounds (repeat whole circuit)</span>
+      <input type="number" id="roundsInput" value="1" min="1">
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <span class="muted" id="totalTime"></span>
+      <button class="secondary" id="clearBtn" style="display:none;">Clear all</button>
+    </div>
+
+    <div id="queueList"></div>
+    <div id="queueEmpty" class="empty">No exercises added yet.</div>
+
+    <div class="row" style="margin-top:16px;">
+      <input type="text" id="planName" placeholder="Plan name">
+      <button class="secondary" id="saveBtn">Save Plan</button>
+      <button id="startBtn">▶ Start Workout</button>
+    </div>
+  </div>
+
+  <div class="view" id="view-plans">
+    <div id="plansList"></div>
+    <div id="plansEmpty" class="empty">No saved plans yet.</div>
+  </div>
+
+  <div class="view" id="view-history">
+    <div id="historyList"></div>
+    <div id="historyEmpty" class="empty">No workouts completed yet.</div>
+  </div>
+</main>
+</div>
+
+<div id="player">
+  <main>
+    <div class="phase-label" id="phaseLabel">Get Ready</div>
+    <div class="exercise-name" id="exerciseName">—</div>
+    <div class="timer-display" id="timerDisplay" style="display:none;">00:00</div>
+    <div class="reps-display" id="repsDisplay" style="display:none;">0</div>
+    <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+    <div class="up-next" id="upNext"></div>
+    <div class="controls">
+      <button class="secondary" id="skipBtn">Skip ⏭</button>
+      <button id="pauseBtn">Pause</button>
+      <button class="danger" id="stopBtn">Stop ⏹</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const SEC_PER_REP = 3; // ponytail: naive fixed estimate, add per-exercise calibration if reps feel off
+const STORAGE_KEY = 'workoutPlans';
+const HISTORY_KEY = 'workoutHistory';
+const GET_READY_SECONDS = 5;
+
+const EXERCISES = [
+  {name: 'Push-ups', type: 'reps'},
+  {name: 'Sit-ups', type: 'reps'},
+  {name: 'Squats', type: 'reps'},
+  {name: 'Lunges', type: 'reps'},
+  {name: 'Burpees', type: 'reps'},
+  {name: 'Plank', type: 'time'},
+  {name: 'Side Plank (L)', type: 'time'},
+  {name: 'Side Plank (R)', type: 'time'},
+  {name: 'Jumping Jacks', type: 'time'},
+  {name: 'Mountain Climbers', type: 'time'},
+  {name: 'Wall Sit', type: 'time'},
+  {name: 'High Knees', type: 'time'},
+];
+
+let queue = []; // {name, type, amount, rest}
+let customExercises = [];
+
+// ---------- Setup UI ----------
+const exerciseSelect = document.getElementById('exerciseSelect');
+const modeSelect = document.getElementById('modeSelect');
+const amountInput = document.getElementById('amountInput');
+const restInput = document.getElementById('restInput');
+
+function refreshExerciseOptions() {
+  exerciseSelect.innerHTML = '';
+  [...EXERCISES, ...customExercises].forEach((ex, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = ex.name;
+    exerciseSelect.appendChild(opt);
+  });
+}
+refreshExerciseOptions();
+
+exerciseSelect.addEventListener('change', () => {
+  const ex = [...EXERCISES, ...customExercises][exerciseSelect.value];
+  if (ex) {
+    modeSelect.value = ex.type;
+    amountInput.value = ex.type === 'time' ? 30 : 15;
+  }
+});
+
+document.getElementById('addCustomBtn').addEventListener('click', () => {
+  const name = document.getElementById('customName').value.trim();
+  if (!name) return;
+  customExercises.push({name, type: 'time'});
+  refreshExerciseOptions();
+  exerciseSelect.value = EXERCISES.length + customExercises.length - 1;
+  document.getElementById('customName').value = '';
+});
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  const all = [...EXERCISES, ...customExercises];
+  const ex = all[exerciseSelect.value];
+  const amount = parseInt(amountInput.value, 10) || 1;
+  queue.push({
+    name: ex.name,
+    type: modeSelect.value,
+    amount,
+    rest: parseInt(restInput.value, 10) || 0
+  });
+  renderQueue();
+});
+
+function renderQueue() {
+  const list = document.getElementById('queueList');
+  const empty = document.getElementById('queueEmpty');
+  list.innerHTML = '';
+  empty.style.display = queue.length ? 'none' : 'block';
+  queue.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'queue-item';
+    div.innerHTML = `
+      <div>
+        <strong>${i + 1}. ${item.name}</strong>
+        <div class="meta">
+          <input type="number" data-amt="${i}" value="${item.amount}" min="1"> ${item.type === 'time' ? 'sec' : 'reps'}
+          · rest <input type="number" data-rest="${i}" value="${item.rest}" min="0">s
+        </div>
+      </div>
+      <div>
+        <button class="secondary" data-up="${i}">↑</button>
+        <button class="secondary" data-down="${i}">↓</button>
+        <button class="secondary" data-dup="${i}" title="Duplicate">⧉</button>
+        <button class="danger" data-del="${i}">✕</button>
+      </div>`;
+    list.appendChild(div);
+  });
+  list.querySelectorAll('[data-amt]').forEach(inp => inp.addEventListener('input', e => {
+    queue[+e.target.dataset.amt].amount = parseInt(e.target.value, 10) || 1;
+    updateTotal();
+  }));
+  list.querySelectorAll('[data-rest]').forEach(inp => inp.addEventListener('input', e => {
+    queue[+e.target.dataset.rest].rest = parseInt(e.target.value, 10) || 0;
+    updateTotal();
+  }));
+  list.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', e => {
+    const i = +e.target.dataset.dup;
+    queue.splice(i + 1, 0, JSON.parse(JSON.stringify(queue[i])));
+    renderQueue();
+  }));
+  list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
+    queue.splice(+e.target.dataset.del, 1); renderQueue();
+  }));
+  list.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', e => {
+    const i = +e.target.dataset.up;
+    if (i > 0) { [queue[i-1], queue[i]] = [queue[i], queue[i-1]]; renderQueue(); }
+  }));
+  list.querySelectorAll('[data-down]').forEach(b => b.addEventListener('click', e => {
+    const i = +e.target.dataset.down;
+    if (i < queue.length - 1) { [queue[i+1], queue[i]] = [queue[i], queue[i+1]]; renderQueue(); }
+  }));
+  updateTotal();
+}
+
+function updateTotal() {
+  const totalEl = document.getElementById('totalTime');
+  const clearBtn = document.getElementById('clearBtn');
+  clearBtn.style.display = queue.length ? 'inline-block' : 'none';
+  if (!queue.length) { totalEl.textContent = ''; return; }
+  const rounds = parseInt(document.getElementById('roundsInput').value, 10) || 1;
+  const perRound = queue.reduce((sum, it) =>
+    sum + (it.type === 'time' ? it.amount : it.amount * SEC_PER_REP) + it.rest, 0);
+  const lastRest = queue[queue.length - 1].rest;
+  const total = GET_READY_SECONDS + perRound * rounds - lastRest; // trailing rest is skipped at the end
+  const m = Math.floor(total / 60), s = total % 60;
+  totalEl.textContent = `Est. total: ${m}m ${s}s (${queue.length} × ${rounds} round${rounds > 1 ? 's' : ''})`;
+}
+
+document.getElementById('roundsInput').addEventListener('input', updateTotal);
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (confirm('Clear all exercises?')) { queue = []; renderQueue(); }
+});
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'plans') renderPlans();
+    if (btn.dataset.tab === 'history') renderHistory();
+  });
+});
+
+// ---------- Save/Load plans ----------
+function getPlans() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+}
+function setPlans(plans) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
+}
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const name = document.getElementById('planName').value.trim();
+  if (!name) { alert('Enter a plan name'); return; }
+  if (!queue.length) { alert('Add at least one exercise'); return; }
+  const plans = getPlans();
+  plans.push({name, queue: JSON.parse(JSON.stringify(queue)), created: Date.now()});
+  setPlans(plans);
+  document.getElementById('planName').value = '';
+  alert('Saved "' + name + '"');
+});
+
+function renderPlans() {
+  const list = document.getElementById('plansList');
+  const empty = document.getElementById('plansEmpty');
+  const plans = getPlans();
+  list.innerHTML = '';
+  empty.style.display = plans.length ? 'none' : 'block';
+  plans.forEach((plan, i) => {
+    const div = document.createElement('div');
+    div.className = 'plan-item';
+    div.innerHTML = `
+      <div>
+        <h3>${plan.name}</h3>
+        <div class="muted">${plan.queue.length} exercises</div>
+      </div>
+      <div class="row">
+        <button data-start="${i}">▶ Start</button>
+        <button class="secondary" data-load="${i}">Edit</button>
+        <button class="danger" data-remove="${i}">✕</button>
+      </div>`;
+    list.appendChild(div);
+  });
+  list.querySelectorAll('[data-start]').forEach(b => b.addEventListener('click', e => {
+    const plan = plans[+e.target.dataset.start];
+    startWorkout(plan.queue, plan.name);
+  }));
+  list.querySelectorAll('[data-load]').forEach(b => b.addEventListener('click', e => {
+    queue = JSON.parse(JSON.stringify(plans[+e.target.dataset.load].queue));
+    renderQueue();
+    document.querySelector('.tab-btn[data-tab="build"]').click();
+  }));
+  list.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', e => {
+    const idx = +e.target.dataset.remove;
+    const plans2 = getPlans();
+    plans2.splice(idx, 1);
+    setPlans(plans2);
+    renderPlans();
+  }));
+}
+
+// ---------- History ----------
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  const hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  list.innerHTML = '';
+  empty.style.display = hist.length ? 'none' : 'block';
+  hist.forEach(h => {
+    const div = document.createElement('div');
+    div.className = 'plan-item';
+    const mins = Math.floor(h.duration / 60);
+    const secs = h.duration % 60;
+    div.innerHTML = `
+      <div>
+        <h3>${h.name}</h3>
+        <div class="muted">${new Date(h.date).toLocaleString()} · ${mins}m ${secs}s</div>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (!queue.length) { alert('Add at least one exercise'); return; }
+  startWorkout(queue, document.getElementById('planName').value.trim() || 'Workout');
+});
+
+// ---------- Player ----------
+let playerQueue = [];
+let playerIndex = 0;
+let playerPhase = 'exercise'; // ready | exercise | rest
+let timeLeft = 0;
+let timerId = null;
+let paused = false;
+let repsMode = false;
+let workoutName = 'Workout';
+let workoutStart = 0;
+let wakeLock = null;
+
+const playerEl = document.getElementById('player');
+const appEl = document.getElementById('app');
+const phaseLabel = document.getElementById('phaseLabel');
+const exerciseName = document.getElementById('exerciseName');
+const timerDisplay = document.getElementById('timerDisplay');
+const repsDisplay = document.getElementById('repsDisplay');
+const progressFill = document.getElementById('progressFill');
+const upNext = document.getElementById('upNext');
+const pauseBtn = document.getElementById('pauseBtn');
+
+async function requestWake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* unsupported or denied — fine */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && playerEl.classList.contains('active')) requestWake();
+});
+
+function startWorkout(q, name) {
+  const rounds = parseInt(document.getElementById('roundsInput').value, 10) || 1;
+  playerQueue = [];
+  for (let r = 0; r < rounds; r++) playerQueue.push(...JSON.parse(JSON.stringify(q)));
+  playerIndex = 0;
+  workoutName = name || 'Workout';
+  workoutStart = Date.now();
+  appEl.classList.add('hidden');
+  playerEl.classList.add('active');
+  requestWake();
+  beginGetReady();
+}
+
+function beginGetReady() {
+  clearInterval(timerId);
+  paused = false;
+  pauseBtn.textContent = 'Pause';
+  playerPhase = 'ready';
+  phaseLabel.textContent = 'Get Ready';
+  exerciseName.textContent = playerQueue[0].name;
+  exerciseName.classList.add('rest');
+  timerDisplay.style.display = 'block';
+  repsDisplay.style.display = 'none';
+  progressFill.classList.add('rest');
+  upNext.textContent = '';
+  runTimer(GET_READY_SECONDS, beginStep);
+}
+
+function beginStep() {
+  clearInterval(timerId);
+  paused = false;
+  pauseBtn.textContent = 'Pause';
+  if (playerIndex >= playerQueue.length) return finishWorkout();
+
+  const item = playerQueue[playerIndex];
+  playerPhase = 'exercise';
+  exerciseName.classList.remove('rest');
+  exerciseName.textContent = item.name;
+  phaseLabel.textContent = 'Exercise ' + (playerIndex + 1) + ' / ' + playerQueue.length;
+  progressFill.classList.remove('rest');
+
+  const nextItem = playerQueue[playerIndex + 1];
+  upNext.textContent = nextItem ? 'Up next: ' + nextItem.name : 'Last exercise!';
+
+  if (item.type === 'reps') {
+    repsMode = true;
+    timerDisplay.style.display = 'none';
+    repsDisplay.style.display = 'block';
+    repsDisplay.textContent = item.amount + ' reps';
+    timeLeft = item.amount * SEC_PER_REP; // still runs a countdown behind the scenes for progress bar
+    runTimer(timeLeft, () => afterExercise(item));
+  } else {
+    repsMode = false;
+    timerDisplay.style.display = 'block';
+    repsDisplay.style.display = 'none';
+    runTimer(item.amount, () => afterExercise(item));
+  }
+}
+
+function afterExercise(item) {
+  if (item.rest > 0 && playerIndex < playerQueue.length - 1) {
+    beginRest(item.rest);
+  } else {
+    playerIndex++;
+    beginStep();
+  }
+}
+
+function beginRest(seconds) {
+  playerPhase = 'rest';
+  phaseLabel.textContent = 'Rest';
+  exerciseName.textContent = 'Rest';
+  exerciseName.classList.add('rest');
+  timerDisplay.style.display = 'block';
+  repsDisplay.style.display = 'none';
+  progressFill.classList.add('rest');
+  runTimer(seconds, () => { playerIndex++; beginStep(); });
+}
+
+function runTimer(seconds, onDone) {
+  clearInterval(timerId);
+  timeLeft = seconds;
+  const total = seconds || 1;
+  updateDisplay(total);
+  timerId = setInterval(() => {
+    if (paused) return;
+    timeLeft--;
+    updateDisplay(total);
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      onDone();
+    }
+  }, 1000);
+}
+
+function updateDisplay(total) {
+  const clamped = Math.max(timeLeft, 0);
+  const m = Math.floor(clamped / 60).toString().padStart(2, '0');
+  const s = (clamped % 60).toString().padStart(2, '0');
+  timerDisplay.textContent = m + ':' + s;
+  progressFill.style.width = (100 * (1 - clamped / total)) + '%';
+}
+
+document.getElementById('skipBtn').addEventListener('click', () => {
+  clearInterval(timerId);
+  if (playerPhase === 'ready') {
+    beginStep();
+  } else if (playerPhase === 'exercise') {
+    const item = playerQueue[playerIndex];
+    afterExercise(item);
+  } else {
+    playerIndex++;
+    beginStep();
+  }
+});
+
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+});
+
+document.getElementById('stopBtn').addEventListener('click', () => {
+  if (confirm('Stop workout?')) endPlayer();
+});
+
+function finishWorkout() {
+  clearInterval(timerId);
+  const hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  hist.unshift({date: Date.now(), name: workoutName, duration: Math.round((Date.now() - workoutStart) / 1000)});
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+  phaseLabel.textContent = 'Done!';
+  exerciseName.textContent = '🎉 Workout complete';
+  exerciseName.classList.remove('rest');
+  timerDisplay.style.display = 'none';
+  repsDisplay.style.display = 'none';
+  upNext.textContent = '';
+  progressFill.style.width = '100%';
+  setTimeout(endPlayer, 2500);
+}
+
+function endPlayer() {
+  clearInterval(timerId);
+  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  playerEl.classList.remove('active');
+  appEl.classList.remove('hidden');
+}
+
+renderQueue();
+</script>
+</body>
+</html>
